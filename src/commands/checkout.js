@@ -4,6 +4,7 @@ const {
   readBranchCommitHash,
   switchHeadToBranch,
   readCurrentCommitHash,
+  createBranch,
 } = require('../lib/refs');
 const {
   restoreCommitIntoWorkingDirectory,
@@ -28,6 +29,13 @@ async function assertWorkingTreeIsClean() {
   const currentCommitObject = await readObjectByHash(
     currentCommitHash,
   );
+
+  if (currentCommitObject.type !== 'commit') {
+    throw new Error(
+      `Expected commit object for hash ${currentCommitHash}, but found ${currentCommitObject.type}.`,
+    );
+  }
+
   const committedTreeHash =
     currentCommitObject.content.tree;
 
@@ -89,14 +97,25 @@ async function buildIndexFromTree(treeHash, prefix) {
   return result;
 }
 
-async function checkout(branchName) {
+async function checkout(args) {
+  await ensureRepoInitialized();
+
+  const createAndSwitch = args[0] === '-b';
+  const branchName = createAndSwitch ? args[1] : args[0];
+
   if (!branchName) {
     throw new Error(
-      'Missing branch name. Usage: tmoodgit checkout <branch-name>',
+      'Missing branch name. Usage: tmoodgit checkout <branch-name> or tmoodgit checkout -b <branch-name>',
     );
   }
 
-  await ensureRepoInitialized();
+  if (createAndSwitch) {
+    await assertWorkingTreeIsClean();
+    await createBranch(branchName);
+    await switchHeadToBranch(branchName);
+    console.log(`Switched to a new branch ${branchName}`);
+    return;
+  }
 
   const currentBranchName = await getCurrentBranchName();
 

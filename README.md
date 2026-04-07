@@ -176,6 +176,13 @@ tmoodgit checkout feature
 # Switched to branch feature
 ```
 
+Use `-b` to create a new branch and switch to it in one step:
+
+```bash
+tmoodgit checkout -b feature
+# Switched to a new branch feature
+```
+
 ---
 
 ### `tmoodgit unstage <file>`
